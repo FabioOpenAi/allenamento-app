@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 400" width="600" height="400" font-family="Helvetica, Arial, sans-serif">
+  <rect width="600" height="400" fill="#ffffff"/>
+  <line x1="40" y1="292" x2="560" y2="292" stroke="#c9d1dc" stroke-width="4" stroke-linecap="round"/>
+  <line x1="122" y1="206" x2="500" y2="270" stroke="#8b6cf6" stroke-width="3" stroke-dasharray="10 9"/>
+  <g stroke="#26324a" stroke-width="14" stroke-linecap="round" stroke-linejoin="round" fill="none">
+    <polyline points="210,290 150,290 150,232"/>
+    <line x1="150" y1="232" x2="320" y2="252"/>
+    <line x1="320" y1="252" x2="478" y2="276"/>
+    <line x1="478" y1="276" x2="486" y2="290"/>
+  </g>
+  <circle cx="128" cy="220" r="21" fill="#26324a"/>
+  <g font-size="18" fill="#5b6576">
+    <text x="300" y="196" text-anchor="middle">testa, schiena e talloni in linea</text>
+    <line x1="150" y1="300" x2="150" y2="322" stroke="#8b6cf6" stroke-width="2"/>
+    <text x="150" y="342" text-anchor="middle">gomiti sotto le spalle</text>
+    <line x1="320" y1="262" x2="340" y2="318" stroke="#8b6cf6" stroke-width="2"/>
+    <text x="400" y="338" text-anchor="middle">pancia tesa, bacino in linea</text>
+  </g>
+  <text x="300" y="380" font-size="22" font-weight="700" fill="#26324a" text-anchor="middle">Plank sugli avambracci</text>
+</svg>
