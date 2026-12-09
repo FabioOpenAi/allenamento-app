@@ -75,8 +75,10 @@ button, input, textarea { font: inherit; color: inherit; }
 .barra .contatore { min-width: 84px; text-align: right; color: var(--testo-2); font-variant-numeric: tabular-nums; }
 .progresso { height: 4px; background: var(--linea); }
 .progresso > div { height: 100%; width: 0; background: var(--accento); transition: width .25s; }
-/* scorrimento libero (27/11/2026): con l'aggancio obbligatorio, negli esercizi più alti dello schermo l'iPhone saltava
-   all'esercizio dopo e i pulsanti in fondo non si riuscivano a toccare. Si passa al successivo con «Fatto» o «Salta». */
+/* Un esercizio per schermata (09/12/2026). Prima gli esercizi erano tutti uno sotto l'altro e si scorreva da uno all'altro:
+   prima con l'aggancio (saltava all'esercizio dopo), poi a scorrimento libero (l'esercizio successivo non si inquadrava e
+   il pulsante «Fatto» finiva fuori dallo schermo). Ora si vede un esercizio alla volta, che scorre solo al suo interno se è
+   lungo, e i pulsanti stanno fissi in fondo. */
 .scorri { position: relative; flex: 1; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; }
 /* 09/12/2026: senza «position: relative» la posizione degli esercizi si misurava dall'alto della pagina, barra compresa,
    e «Fatto — avanti» scorreva troppo: il titolo dell'esercizio successivo finiva tagliato sotto il bordo. */
@@ -85,8 +87,14 @@ button, input, textarea { font: inherit; color: inherit; }
 .figura-grande { position: fixed; inset: 0; z-index: 60; background: #000e; display: flex; align-items: center; justify-content: center; padding: calc(var(--alto) + 16px) 12px calc(var(--basso) + 16px); }
 .figura-grande img { max-width: 100%; max-height: 100%; object-fit: contain; border-radius: 10px; background: #fff; }
 .figura-grande .chiudi { position: absolute; top: calc(var(--alto) + 10px); right: 14px; background: #fff2; color: #fff; border: 0; border-radius: 999px; padding: 8px 14px; font-weight: 700; }
-.passo + .passo { border-top: 2px solid var(--linea); }
-.passo { min-height: 100%; padding: 18px 16px calc(var(--basso) + 22px); display: flex; flex-direction: column; gap: 14px; }
+.passo { padding: 18px 16px 22px; display: flex; flex-direction: column; gap: 14px; animation: entra .18s ease-out; }
+@keyframes entra { from { opacity: 0; transform: translateX(14px); } to { opacity: 1; transform: none; } }
+.piede { display: flex; gap: 8px; align-items: stretch; padding: 10px 14px calc(var(--basso) + 10px); background: var(--sfondo); border-top: 1px solid var(--linea); }
+.piede .btn { width: auto; }
+.piede .avanti { flex: 1; }
+.piede .prec { min-width: 56px; padding-left: 0; padding-right: 0; background: var(--carta); color: var(--testo); font-size: 24px; }
+.piede .prec:disabled { opacity: .3; }
+.piede .salta { padding-left: 10px; padding-right: 10px; }
 .passo h2 { font-size: 28px; line-height: 1.15; letter-spacing: -.3px; }
 .badge { align-self: flex-start; font-size: 13px; font-weight: 700; letter-spacing: .6px; padding: 5px 10px; border-radius: 999px; background: #3a2a14; color: var(--evid); }
 .badge.video { background: #12312d; color: var(--accento); }
@@ -346,7 +354,7 @@ const SCHEDA_ESEMPIO = {
   atleta: 'Prova',
   periodo: 'Scheda di esempio',
   settimane: 4,
-  obiettivi: 'Scheda di prova per capire come funziona l\'app: scorri gli esercizi, registra un video e prepara il resoconto.',
+  obiettivi: 'Scheda di prova per capire come funziona l\'app: passa da un esercizio all\'altro, registra un video e prepara il resoconto.',
   prima_di_iniziare: 'Questa è una scheda di esempio, non un programma di allenamento vero.',
   giorni: [
     { nome: 'Giorno 1', esercizi: [
@@ -998,14 +1006,13 @@ function vistaAllenamento() {
   const g = stato.scheda.giorni[stato.sess.giorno];
   const tot = g.esercizi.length;
 
-  const contatore = h('div', { class: 'contatore', text: `1 / ${tot}` });
+  const contatore = h('div', { class: 'contatore' });
   const barraProg = h('div', {});
   const scorri = h('div', { class: 'scorri' });
-
-  g.esercizi.forEach((es, i) => scorri.append(creaPasso(i)));
-  // scarica subito le immagini del giorno, così restano sul telefono anche se in palestra la rete cade
-  g.esercizi.forEach((es) => { if (es.immagine) fetch(indirizzoImmagine(es.immagine), { mode: 'no-cors' }).catch(() => {}); });
-  scorri.append(creaFine());
+  const prec = h('button', { class: 'btn prec', type: 'button', 'aria-label': 'Esercizio precedente', text: '‹' });
+  const avanti = h('button', { class: 'btn ok avanti', type: 'button' });
+  const salta = h('button', { class: 'btn testo piccolo salta', type: 'button', text: 'Salta ›' });
+  const piede = h('div', { class: 'piede' }, prec, avanti, salta);
 
   app.replaceChildren(
     h('div', { class: 'barra' },
@@ -1014,31 +1021,41 @@ function vistaAllenamento() {
       contatore
     ),
     h('div', { class: 'progresso' }, barraProg),
-    scorri
+    scorri,
+    piede
   );
 
-  const aggiorna = (i) => {
+  // mostra l'esercizio i (i = tot è la schermata finale con il resoconto)
+  const mostra = (i) => {
+    if (document.activeElement && document.activeElement.blur) document.activeElement.blur();   // chiude la tastiera
+    i = Math.max(0, Math.min(i, tot));
     stato.corrente = i;
     contatore.textContent = i >= tot ? 'Fine' : `${i + 1} / ${tot}`;
     barraProg.style.width = Math.min(100, (stato.sess.es.filter((x) => x.fatto).length / tot) * 100) + '%';
+    scorri.replaceChildren(i >= tot ? creaFine() : creaPasso(i));
+    scorri.scrollTop = 0;
+    prec.disabled = i === 0;
+    if (i >= tot) {
+      avanti.classList.add('nascosto'); salta.classList.add('nascosto');
+    } else {
+      const d = stato.sess.es[i];
+      avanti.classList.remove('nascosto');
+      avanti.textContent = d.fatto ? '✓ Fatto — avanti' : 'Fatto — avanti';
+      salta.classList.toggle('nascosto', !!d.fatto);
+    }
   };
-  aggiorna(Math.min(stato.corrente, tot));
+  avanti.addEventListener('click', () => {
+    const i = stato.corrente;
+    if (i < tot) { stato.sess.es[i].fatto = true; salvaSess(); }
+    mostra(i + 1);
+  });
+  salta.addEventListener('click', () => mostra(stato.corrente + 1));
+  prec.addEventListener('click', () => mostra(stato.corrente - 1));
 
-  const passi = [...scorri.children];
-  // esercizio corrente = l'ultimo il cui inizio è salito sopra il primo terzo dello schermo
-  let attesa = null;
-  const calcola = () => {
-    attesa = null;
-    const soglia = scorri.scrollTop + scorri.clientHeight * 0.35;
-    let k = 0;
-    passi.forEach((p, j) => { if (p.offsetTop <= soglia) k = j; });
-    if (k !== stato.corrente) aggiorna(k);
-  };
-  scorri.addEventListener('scroll', () => { if (!attesa) attesa = requestAnimationFrame(calcola); }, { passive: true });
-  scorri._aggiorna = () => aggiorna(stato.corrente);
+  // scarica subito le immagini del giorno, così restano sul telefono anche se in palestra la rete cade
+  g.esercizi.forEach((es) => { if (es.immagine) fetch(indirizzoImmagine(es.immagine), { mode: 'no-cors' }).catch(() => {}); });
 
-  // torna all'esercizio in cui eri
-  requestAnimationFrame(() => { const p = passi[Math.min(stato.corrente, passi.length - 1)]; if (p) scorri.scrollTop = p.offsetTop; });
+  mostra(stato.corrente || 0);   // riparte dall'esercizio in cui eri
 }
 
 /* Immagine dell'esercizio: un indirizzo completo (https://…) oppure il nome di un file messo nella cartella «immagini» dell'app */
@@ -1052,19 +1069,6 @@ function ingrandisci(src, nome) {
     h('img', { src, alt: nome }),
     h('button', { class: 'chiudi', type: 'button', text: 'Chiudi ✕' }));
   document.body.append(sov);
-}
-
-function vaiAvanti(da) {
-  if (document.activeElement && document.activeElement.blur) document.activeElement.blur();   // chiude la tastiera prima di scorrere
-  const scorri = document.querySelector('.scorri');
-  const passi = [...scorri.children];
-  const p = passi[da + 1];
-  if (p) scorri.scrollTo({ top: p.offsetTop, behavior: 'smooth' });
-}
-
-function aggiornaProgresso() {
-  const scorri = document.querySelector('.scorri');
-  if (scorri && scorri._aggiorna) scorri._aggiorna();
 }
 
 function creaPasso(i) {
@@ -1118,19 +1122,6 @@ function creaPasso(i) {
     ));
   }
 
-  passo.append(h('div', { class: 'spazio' }));
-
-  const pulsanteFatto = h('button', { class: 'btn ok', type: 'button' });
-  const salta = h('button', { class: 'btn testo piccolo', type: 'button', text: 'Salta questo esercizio', onclick: () => vaiAvanti(i) });
-  const disegna = () => {
-    pulsanteFatto.textContent = d.fatto ? '✓ Fatto — avanti' : 'Fatto — avanti';
-    salta.classList.toggle('nascosto', d.fatto);
-  };
-  pulsanteFatto.addEventListener('click', () => {
-    d.fatto = true; disegna(); salvaSess(); aggiornaProgresso(); vaiAvanti(i);
-  });
-  disegna();
-  passo.append(pulsanteFatto, salta);
   return passo;
 }
 
