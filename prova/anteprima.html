@@ -146,7 +146,7 @@ function mostra(testo) {
       nSeg += seg.length;
       const riga = h('tr', { class: seg.length ? 'attenzione' : '' },
         h('td', { class: 'n', text: String(i + 1) }),
-        h('td', { class: 'nome', text: es.nome }),
+        h('td', { class: 'nome' }, es.nome, es.immagine ? h('img', { src: /^https?:\/\//i.test(es.immagine) ? es.immagine : 'immagini/' + encodeURIComponent(es.immagine), alt: '', style: 'display:block;max-width:140px;max-height:100px;margin-top:6px;background:#fff;border-radius:6px', onerror: (e) => e.target.replaceWith(h('div', { class: 'seg', text: '⚠ Immagine non trovata: ' + es.immagine })) }) : null),
         h('td', { text: vuoto(es.serie_rep) ? '–' : es.serie_rep }),
         h('td', { text: vuoto(es.carico) ? '–' : es.carico }),
         h('td', { text: vuoto(es.rest) ? '–' : es.rest }),

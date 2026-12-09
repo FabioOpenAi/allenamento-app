@@ -9,7 +9,7 @@
   const CORTE = {
     atleta: 'a', allenatore: 'l', periodo: 'p', settimane: 'w', obiettivi: 'b', prima_di_iniziare: 'f', giorni: 'g',
     nome: 'n', esercizi: 'e', serie_rep: 's', carico: 'c', rest: 'r', nota: 'o', progressione: 'x', video: 'v',
-    originale: 'q', info_utili: 'i', titolo: 't', testo: 'z', durata: 'u', frequenza: 'h'
+    originale: 'q', info_utili: 'i', titolo: 't', testo: 'z', durata: 'u', frequenza: 'h', immagine: 'm'
   };
   const LUNGA = Object.fromEntries(Object.entries(CORTE).map(([k, v]) => [v, k]));
   const SOLO_ALLENATORE = new Set(['da_controllare']);   // non serve all'atleta: non va nel link

@@ -77,7 +77,14 @@ button, input, textarea { font: inherit; color: inherit; }
 .progresso > div { height: 100%; width: 0; background: var(--accento); transition: width .25s; }
 /* scorrimento libero (27/11/2026): con l'aggancio obbligatorio, negli esercizi più alti dello schermo l'iPhone saltava
    all'esercizio dopo e i pulsanti in fondo non si riuscivano a toccare. Si passa al successivo con «Fatto» o «Salta». */
-.scorri { flex: 1; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; }
+.scorri { position: relative; flex: 1; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; }
+/* 09/12/2026: senza «position: relative» la posizione degli esercizi si misurava dall'alto della pagina, barra compresa,
+   e «Fatto — avanti» scorreva troppo: il titolo dell'esercizio successivo finiva tagliato sotto il bordo. */
+/* Immagine descrittiva dell'esercizio (facoltativa, campo «immagine» della scheda) */
+.figura { display: block; width: 100%; max-height: 32dvh; object-fit: contain; background: #fff; border-radius: 14px; cursor: zoom-in; }
+.figura-grande { position: fixed; inset: 0; z-index: 60; background: #000e; display: flex; align-items: center; justify-content: center; padding: calc(var(--alto) + 16px) 12px calc(var(--basso) + 16px); }
+.figura-grande img { max-width: 100%; max-height: 100%; object-fit: contain; border-radius: 10px; background: #fff; }
+.figura-grande .chiudi { position: absolute; top: calc(var(--alto) + 10px); right: 14px; background: #fff2; color: #fff; border: 0; border-radius: 999px; padding: 8px 14px; font-weight: 700; }
 .passo + .passo { border-top: 2px solid var(--linea); }
 .passo { min-height: 100%; padding: 18px 16px calc(var(--basso) + 22px); display: flex; flex-direction: column; gap: 14px; }
 .passo h2 { font-size: 28px; line-height: 1.15; letter-spacing: -.3px; }
@@ -996,6 +1003,8 @@ function vistaAllenamento() {
   const scorri = h('div', { class: 'scorri' });
 
   g.esercizi.forEach((es, i) => scorri.append(creaPasso(i)));
+  // scarica subito le immagini del giorno, così restano sul telefono anche se in palestra la rete cade
+  g.esercizi.forEach((es) => { if (es.immagine) fetch(indirizzoImmagine(es.immagine), { mode: 'no-cors' }).catch(() => {}); });
   scorri.append(creaFine());
 
   app.replaceChildren(
@@ -1032,7 +1041,21 @@ function vistaAllenamento() {
   requestAnimationFrame(() => { const p = passi[Math.min(stato.corrente, passi.length - 1)]; if (p) scorri.scrollTop = p.offsetTop; });
 }
 
+/* Immagine dell'esercizio: un indirizzo completo (https://…) oppure il nome di un file messo nella cartella «immagini» dell'app */
+function indirizzoImmagine(v) {
+  v = String(v).trim();
+  return /^https?:\/\//i.test(v) ? v : 'immagini/' + encodeURIComponent(v);
+}
+function ingrandisci(src, nome) {
+  const chiudi = () => sov.remove();
+  const sov = h('div', { class: 'figura-grande', onclick: chiudi },
+    h('img', { src, alt: nome }),
+    h('button', { class: 'chiudi', type: 'button', text: 'Chiudi ✕' }));
+  document.body.append(sov);
+}
+
 function vaiAvanti(da) {
+  if (document.activeElement && document.activeElement.blur) document.activeElement.blur();   // chiude la tastiera prima di scorrere
   const scorri = document.querySelector('.scorri');
   const passi = [...scorri.children];
   const p = passi[da + 1];
@@ -1053,6 +1076,11 @@ function creaPasso(i) {
   const ds = datiEsercizio(es, settSess());
   passo.append(h('h2', { text: es.nome }));
   if (haSettimane()) passo.append(h('span', { class: 'badge video', text: 'SETTIMANA ' + settSess() + ' DI ' + nSettimane() }));
+  if (es.immagine) {
+    const img = h('img', { class: 'figura', src: indirizzoImmagine(es.immagine), alt: 'Come si esegue: ' + es.nome, onclick: () => ingrandisci(img.src, es.nome) });
+    img.addEventListener('error', () => img.remove());   // senza rete o indirizzo sbagliato: niente riquadro vuoto
+    passo.append(img);
+  }
 
   const tessere = [];
   if (!vuoto(ds.serie_rep)) tessere.push(h('div', { class: 'tessera' }, h('div', { class: 'e', text: 'SERIE × REP' }), h('div', { class: 'v', text: ds.serie_rep })));
